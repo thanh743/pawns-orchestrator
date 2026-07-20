@@ -1,0 +1,52 @@
+<svg width="1280" height="720" viewBox="0 0 1280 720" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1280" height="720" fill="#f3f6fb"/>
+  <rect x="0" y="0" width="210" height="720" fill="#111827"/>
+  <rect x="28" y="42" width="42" height="42" rx="10" fill="#7c3aed"/>
+  <text x="84" y="58" fill="#f8fafc" font-family="Inter,Arial" font-size="20" font-weight="700">Pawns.app</text>
+  <text x="84" y="80" fill="#a7b0c0" font-family="Inter,Arial" font-size="13">Node orchestrator</text>
+  <rect x="20" y="130" width="170" height="42" rx="8" fill="#243044"/>
+  <text x="54" y="157" fill="#e5e7eb" font-family="Inter,Arial" font-size="14">Dashboard</text>
+  <text x="54" y="212" fill="#7b8798" font-family="Inter,Arial" font-size="14">Account</text>
+  <text x="54" y="266" fill="#7b8798" font-family="Inter,Arial" font-size="14">Workers</text>
+  <rect x="210" y="0" width="1070" height="96" fill="#ffffff"/>
+  <text x="250" y="42" fill="#111827" font-family="Inter,Arial" font-size="28" font-weight="800">Pawns Orchestrator</text>
+  <text x="250" y="68" fill="#64748b" font-family="Inter,Arial" font-size="15">Manage proxy-backed Pawns nodes with account connect, logs, and health checks.</text>
+  <rect x="1044" y="30" width="92" height="40" rx="8" fill="#ffffff" stroke="#dbe4ef"/>
+  <text x="1068" y="55" fill="#334155" font-family="Inter,Arial" font-size="14">Refresh</text>
+  <rect x="1152" y="30" width="96" height="40" rx="8" fill="#7c3aed"/>
+  <text x="1173" y="55" fill="#ffffff" font-family="Inter,Arial" font-size="14" font-weight="700">Connect</text>
+  <rect x="250" y="126" width="300" height="150" rx="10" fill="#ffffff" stroke="#dbe4ef"/>
+  <text x="278" y="164" fill="#111827" font-family="Inter,Arial" font-size="20" font-weight="800">Pawns Account</text>
+  <rect x="278" y="186" width="244" height="36" rx="7" fill="#f8fafc" stroke="#dbe4ef"/>
+  <text x="294" y="210" fill="#64748b" font-family="Inter,Arial" font-size="14">user@example.com</text>
+  <rect x="394" y="236" width="128" height="34" rx="7" fill="#7c3aed"/>
+  <text x="432" y="258" fill="#ffffff" font-family="Inter,Arial" font-size="14" font-weight="700">Save</text>
+  <rect x="574" y="126" width="210" height="150" rx="10" fill="#ffffff" stroke="#dbe4ef"/>
+  <text x="600" y="164" fill="#64748b" font-family="Inter,Arial" font-size="13" font-weight="700">ACTIVE NODES</text>
+  <text x="600" y="212" fill="#111827" font-family="Inter,Arial" font-size="40" font-weight="800">12</text>
+  <rect x="810" y="126" width="210" height="150" rx="10" fill="#ffffff" stroke="#dbe4ef"/>
+  <text x="836" y="164" fill="#64748b" font-family="Inter,Arial" font-size="13" font-weight="700">CONNECTED</text>
+  <text x="836" y="212" fill="#16a34a" font-family="Inter,Arial" font-size="40" font-weight="800">9</text>
+  <rect x="1046" y="126" width="202" height="150" rx="10" fill="#ffffff" stroke="#dbe4ef"/>
+  <text x="1072" y="164" fill="#64748b" font-family="Inter,Arial" font-size="13" font-weight="700">WARNINGS</text>
+  <text x="1072" y="212" fill="#f59e0b" font-family="Inter,Arial" font-size="40" font-weight="800">3</text>
+  <rect x="250" y="304" width="998" height="318" rx="10" fill="#ffffff" stroke="#dbe4ef"/>
+  <text x="282" y="342" fill="#111827" font-family="Inter,Arial" font-size="20" font-weight="800">Pawns Nodes</text>
+  <line x1="250" y1="370" x2="1248" y2="370" stroke="#dbe4ef"/>
+  <g font-family="Inter,Arial" font-size="15">
+    <text x="282" y="404" fill="#64748b" font-weight="700">Unit</text>
+    <text x="516" y="404" fill="#64748b" font-weight="700">Proxy</text>
+    <text x="724" y="404" fill="#64748b" font-weight="700">Pawns</text>
+    <text x="914" y="404" fill="#64748b" font-weight="700">Egress IP</text>
+    <text x="282" y="460" fill="#111827" font-weight="800">us-001</text>
+    <text x="516" y="460" fill="#334155">socks5 · 203.0.113.24:1080</text>
+    <rect x="724" y="436" width="116" height="34" rx="17" fill="#dcfce7" stroke="#16a34a"/>
+    <text x="746" y="459" fill="#15803d" font-weight="800">connected</text>
+    <text x="914" y="460" fill="#111827">203.0.113.24</text>
+    <text x="282" y="522" fill="#111827" font-weight="800">us-002</text>
+    <text x="516" y="522" fill="#334155">socks5 · 198.51.100.18:1080</text>
+    <rect x="724" y="498" width="116" height="34" rx="17" fill="#fff7ed" stroke="#f59e0b"/>
+    <text x="760" y="521" fill="#b45309" font-weight="800">waiting</text>
+    <text x="914" y="522" fill="#111827">198.51.100.18</text>
+  </g>
+</svg>
