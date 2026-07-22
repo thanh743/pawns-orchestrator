@@ -1,5 +1,5 @@
 {
-  "name": "@earnapp-orchestrator/backend",
+  "name": "@pawns-orchestrator/backend",
   "private": true,
   "version": "0.1.0",
   "scripts": {

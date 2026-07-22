@@ -35,7 +35,7 @@ import { Proxy } from './proxies/proxy.entity';
         host: config.get('POSTGRES_HOST', 'localhost'),
         port: config.get<number>('POSTGRES_PORT', 5432),
         username: config.get('POSTGRES_USER', 'pawns'),
-        password: config.get('POSTGRES_PASSWORD', 'earnapp_dev_password'),
+        password: config.get('POSTGRES_PASSWORD', 'pawns_dev_password'),
         database: config.get('POSTGRES_DB', 'pawns_orchestrator'),
         entities: [Proxy, Earner, Earning, HealthEvent, AuditLog, ProviderAccount],
         synchronize: config.get('DB_SYNCHRONIZE', 'false') === 'true',

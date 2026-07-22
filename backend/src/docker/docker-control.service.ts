@@ -81,7 +81,7 @@ export class DockerControlService {
     const sidecarName = `eo-sidecar-${safeLabel}`;
     const earnerName = `eo-pawns-${safeLabel}`;
     const providerImage = this.config.get('PAWNS_IMAGE', 'iproyal/pawns-cli:latest');
-    const sidecarImage = this.config.get('SIDECAR_IMAGE', 'earnapp-orchestrator/redsocks-sidecar:latest');
+    const sidecarImage = this.config.get('SIDECAR_IMAGE', 'pawns-orchestrator/redsocks-sidecar:latest');
     const account = await this.accounts.resolve();
 
     if (this.dryRun) {
@@ -100,8 +100,8 @@ export class DockerControlService {
       Image: sidecarImage,
       name: sidecarName,
       Labels: {
-        'earnapp-orchestrator.kind': 'sidecar',
-        'earnapp-orchestrator.proxy-id': proxy.id,
+        'pawns-orchestrator.kind': 'sidecar',
+        'pawns-orchestrator.proxy-id': proxy.id,
       },
       Env: await this.sidecarEnv(proxy),
       HostConfig: {
@@ -120,8 +120,8 @@ export class DockerControlService {
       Image: providerImage,
       name: earnerName,
       Labels: {
-        'earnapp-orchestrator.kind': 'earner',
-        'earnapp-orchestrator.proxy-id': proxy.id,
+        'pawns-orchestrator.kind': 'earner',
+        'pawns-orchestrator.proxy-id': proxy.id,
       },
       Cmd: [
         `-email=${account.email}`,
