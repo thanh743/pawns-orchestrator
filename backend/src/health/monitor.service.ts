@@ -38,12 +38,12 @@ export class MonitorService {
         if (!sidecarRunning || !appRunning) {
           await this.earners.update(earner.id, {
             status: EarnerStatus.Error,
-            errorMessage: 'Container is not running',
+            errorMessage: 'Container không chạy đủ cặp sidecar + Pawns',
           });
           await this.events.save({
             level: HealthLevel.Error,
-            title: 'Container stopped',
-            message: `${earner.proxy?.label || earner.id} is not fully running.`,
+            title: 'Container bị dừng',
+            message: `${earner.proxy?.label || earner.id}: container không chạy đủ cặp sidecar + Pawns.`,
             earnerId: earner.id,
             proxyId: earner.proxyId,
           });
@@ -58,7 +58,7 @@ export class MonitorService {
         ]);
 
         if (!dnsOk) {
-          throw new Error('DNSCrypt verification failed');
+          throw new Error('Kiểm tra DNSCrypt thất bại');
         }
 
         await this.earners.update(earner.id, {
@@ -74,7 +74,7 @@ export class MonitorService {
           await this.docker.stop(earner.sidecarContainerId).catch(() => undefined);
           await this.events.save({
             level: HealthLevel.Warning,
-            title: 'Pawns suspended',
+            title: 'Pawns bị chặn',
             message: `${earner.proxy?.label || earner.id}: ${runtime.summary}.`,
             earnerId: earner.id,
             proxyId: earner.proxyId,
@@ -86,7 +86,7 @@ export class MonitorService {
         if (!runtime.connected) {
           await this.events.save({
             level: HealthLevel.Warning,
-            title: 'Pawns not connected',
+            title: 'Pawns chưa kết nối',
             message: `${earner.proxy?.label || earner.id}: ${runtime.summary}.`,
             earnerId: earner.id,
             proxyId: earner.proxyId,
@@ -110,7 +110,7 @@ export class MonitorService {
         });
         await this.events.save({
           level: trueLeak ? HealthLevel.Error : HealthLevel.Warning,
-          title: trueLeak ? 'Leak check stopped earner' : 'Health check warning',
+          title: trueLeak ? 'Đã dừng vì nghi leak IP' : 'Cảnh báo kiểm tra định kỳ',
           message: `${earner.proxy?.label || earner.id}: ${message}.`,
           earnerId: earner.id,
           proxyId: earner.proxyId,

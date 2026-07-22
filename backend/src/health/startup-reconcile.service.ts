@@ -41,7 +41,7 @@ export class StartupReconcileService implements OnApplicationBootstrap {
         createdUnit = unit;
         const leakCheck = await this.docker.verifyNoLeak(earner.proxy, unit.sidecarContainerId);
         const dnsOk = await this.docker.inspectDnsResolution(unit.sidecarContainerId);
-        if (!dnsOk) throw new Error('DNSCrypt verification failed');
+        if (!dnsOk) throw new Error('Kiểm tra DNSCrypt thất bại');
         const runtime = await this.docker.inspectProviderRuntime(unit.earnerContainerId);
         if (runtime.suspended) {
           await this.docker.stop(unit.earnerContainerId).catch(() => undefined);
@@ -61,7 +61,7 @@ export class StartupReconcileService implements OnApplicationBootstrap {
 
         await this.events.save({
           level: runtime.connected ? HealthLevel.Info : HealthLevel.Warning,
-          title: 'Startup reconcile recreated unit',
+          title: 'Đã dựng lại node khi backend khởi động',
           message: `${earner.proxy?.label || earner.id}: ${runtime.summary}.`,
           earnerId: earner.id,
           proxyId: earner.proxyId,

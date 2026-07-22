@@ -7,21 +7,92 @@ import { API_BASE_URL, Earner, HealthEvent, Metrics, ProviderAccount, api } from
 import './styles.css';
 
 function statusClass(status: string) {
-  if (status === 'running' || status === 'alive' || status === 'info' || status === 'connected' || status === 'ready') return 'ok';
-  if (status === 'pending' || status === 'warning' || status === 'untested' || status === 'waiting') return 'warn';
-  if (status === 'error' || status === 'dead' || status === 'missing' || status === 'danger' || status.includes('non residential') || status.includes('ip used') || status.includes('failed')) return 'bad';
+  const normalized = status.toLowerCase();
+  if (['running', 'alive', 'info', 'connected', 'ready', 'ok', 'đang chạy', 'đã kết nối', 'sẵn sàng', 'proxy sống', 'ổn', 'thông tin'].includes(normalized)) return 'ok';
+  if (['pending', 'warning', 'untested', 'waiting', 'đang chờ', 'đang kiểm tra', 'chưa test', 'cảnh báo'].includes(normalized)) return 'warn';
+  if (
+    ['error', 'dead', 'missing', 'danger', 'lỗi', 'proxy chết', 'thiếu cấu hình', 'nguy hiểm'].includes(normalized)
+    || normalized.includes('không nhận')
+    || normalized.includes('đã sử dụng')
+    || normalized.includes('sai ')
+    || normalized.includes('bị dừng')
+    || normalized.includes('thất bại')
+    || normalized.includes('leak')
+  ) return 'bad';
   return 'idle';
 }
 
+function normalizeText(value = '') {
+  return value.toLowerCase().replace(/[_-]+/g, ' ');
+}
+
+function runtimeText(message = '') {
+  const text = normalizeText(message);
+  if (!message) return { label: 'Đang chờ', detail: 'Chưa thấy Pawns xác nhận node online.' };
+  if (text.includes('non residential')) return { label: 'IP không nhận', detail: 'Pawns báo IP không phải residential. Nên đổi proxy khác.' };
+  if (text.includes('ip used') || text.includes('alive peer')) return { label: 'IP đã sử dụng', detail: 'IP/proxy này đang hoặc đã được dùng bởi node khác trên Pawns.' };
+  if (text.includes('cant open port') || text.includes('getting free port failed') || text.includes('free port')) return { label: 'Không mở được port', detail: 'Pawns không lấy được port nội bộ. Hãy restart node hoặc đổi proxy.' };
+  if (text.includes('authentication') || text.includes('invalid email') || text.includes('wrong password') || text.includes('login fail')) return { label: 'Sai tài khoản', detail: 'Email hoặc mật khẩu Pawns chưa đúng. Lưu lại tài khoản rồi connect lại.' };
+  if (text.includes('suspended') || text.includes('banned') || text.includes('not allowed')) return { label: 'Tài khoản/IP bị chặn', detail: 'Pawns báo tài khoản, thiết bị hoặc IP không được phép chạy.' };
+  if (text.includes('không phải residential')) return { label: 'IP không nhận', detail: 'Pawns báo IP không phải residential. Nên đổi proxy khác.' };
+  if (text.includes('đã được dùng')) return { label: 'IP đã sử dụng', detail: 'IP/proxy này đang hoặc đã được dùng bởi node khác trên Pawns.' };
+  if (text.includes('không mở được port')) return { label: 'Không mở được port', detail: 'Pawns không lấy được port nội bộ. Hãy restart node hoặc đổi proxy.' };
+  if (text.includes('sai email') || text.includes('sai tài khoản')) return { label: 'Sai tài khoản', detail: 'Email hoặc mật khẩu Pawns chưa đúng. Lưu lại tài khoản rồi connect lại.' };
+  if (text.includes('bị pawns chặn')) return { label: 'Tài khoản/IP bị chặn', detail: 'Pawns báo tài khoản, thiết bị hoặc IP không được phép chạy.' };
+  if (text.includes('container is not running') || text.includes('not fully running')) return { label: 'Container bị dừng', detail: 'Node không còn chạy đủ cặp sidecar + Pawns.' };
+  if (text.includes('dnscrypt') || text.includes('dns resolution')) return { label: 'Lỗi DNS', detail: 'DNS trong sidecar chưa ổn. Restart node hoặc đổi proxy nếu lặp lại.' };
+  if (text.includes('egress ip check') || text.includes('cannot verify egress') || text.includes('egress leak') || text.includes('ipv6 leak')) return { label: 'Lỗi kiểm IP', detail: 'Không xác minh được IP thoát hoặc có nguy cơ leak IP thật.' };
+  if (text.includes('waiting for pawns connection') || text.includes('đang chờ pawns') || text.includes('reconnect queued')) return { label: 'Đang chờ', detail: 'Proxy sống, container đã mở, đang chờ Pawns trả trạng thái.' };
+  if (text.includes('runtime reported an error') || text.includes('error') || text.includes('failed')) return { label: 'Lỗi chạy Pawns', detail: 'Pawns CLI báo lỗi runtime. Mở log để xem chi tiết.' };
+  return { label: 'Đang chờ', detail: message };
+}
+
 function pawnsStatus(earner: Earner) {
-  if (earner.isConnected) return 'connected';
-  const message = earner.errorMessage || '';
-  if (message.includes('non_residential_ip') || message.includes('non residential')) return 'non residential';
-  if (message.includes('ip_used') || message.includes('alive peer')) return 'ip used';
-  if (message.includes('authentication')) return 'auth failed';
-  if (message.includes('suspended')) return 'suspended';
-  if (message.includes('runtime reported an error')) return 'runtime error';
-  return 'waiting';
+  if (earner.isConnected) return { label: 'Đã kết nối', detail: 'Pawns đã nhận node online.' };
+  return runtimeText(earner.errorMessage || '');
+}
+
+function displayStatus(status: string) {
+  const labels: Record<string, string> = {
+    running: 'Đang chạy',
+    pending: 'Đang chờ',
+    stopped: 'Đã dừng',
+    error: 'Lỗi',
+    dead: 'Proxy chết',
+    alive: 'Proxy sống',
+    untested: 'Chưa test',
+    warning: 'Cảnh báo',
+    info: 'Thông tin',
+    danger: 'Nguy hiểm',
+    ok: 'Ổn',
+    ready: 'Sẵn sàng',
+    missing: 'Thiếu cấu hình',
+  };
+  return labels[status] || status;
+}
+
+function translateEventTitle(title: string) {
+  const labels: Record<string, string> = {
+    'Earner provisioned': 'Đã tạo node',
+    'Pawns connected': 'Pawns đã kết nối',
+    'Pawns reconnect waiting': 'Pawns đang chờ kết nối lại',
+    'Pawns not connected': 'Pawns chưa kết nối',
+    'Pawns suspended': 'Pawns bị chặn',
+    'Provision failed': 'Tạo node thất bại',
+    'Reconnect failed': 'Kết nối lại thất bại',
+    'Container stopped': 'Container bị dừng',
+    'Leak check stopped earner': 'Đã dừng vì nghi leak IP',
+    'Health check warning': 'Cảnh báo kiểm tra định kỳ',
+  };
+  return labels[title] || title;
+}
+
+function translateEventMessage(message: string) {
+  const [labelPart, ...rest] = message.split(':');
+  const detail = rest.join(':').trim();
+  if (!detail) return message;
+  const translated = runtimeText(detail.replace(/\.$/, ''));
+  return `${labelPart}: ${translated.detail}`;
 }
 
 function formatBytes(value?: number) {
@@ -65,7 +136,7 @@ function App() {
       setMetrics(metricData);
       setError('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Cannot reach backend');
+      setError(err instanceof Error ? err.message : 'Không kết nối được backend');
     } finally {
       setLoading(false);
     }
@@ -99,14 +170,14 @@ function App() {
   async function importProxies() {
     setLoading(true);
     const result = await api.importProxies(raw, labelPrefix, true) as { created?: unknown[]; errors?: Array<{ line: string; error: string }> };
-    setNotice(`${result.created?.length || 0} proxy added${result.errors?.length ? `, ${result.errors.length} skipped/error` : ''}.`);
+    setNotice(`Đã thêm ${result.created?.length || 0} proxy${result.errors?.length ? `, bỏ qua/lỗi ${result.errors.length} dòng` : ''}.`);
     await load();
   }
 
   async function reconcileAll() {
     setLoading(true);
     await api.reconcileAll();
-    setNotice('Reconcile completed.');
+    setNotice('Đã kiểm tra lại toàn bộ node.');
     await load();
   }
 
@@ -156,9 +227,9 @@ function App() {
     setSelected(earner);
     try {
       const data = await api.logs(earner.id);
-      setLogs(`SIDEcar\n${data.sidecar || '(empty)'}\n\nPAWNS\n${data.earnapp || '(empty)'}`);
+      setLogs(`SIDECAR\n${data.sidecar || '(trống)'}\n\nPAWNS\n${data.earnapp || '(trống)'}`);
     } catch (err) {
-      setLogs(err instanceof Error ? err.message : 'Cannot load logs');
+      setLogs(err instanceof Error ? err.message : 'Không tải được log');
     }
   }
 
@@ -178,7 +249,7 @@ function App() {
           <button><Settings size={18} /><label>Settings</label></button>
         </nav>
         <div className="sidebarFooter">
-          Docker socket: {error ? 'waiting' : 'connected'}<br />
+          Docker socket: {error ? 'đang chờ' : 'đã kết nối'}<br />
           Database: PostgreSQL<br />
           Monitor: 5 min
         </div>
@@ -191,9 +262,9 @@ function App() {
             <p>Nhập proxy, provision container, theo dõi IP thoát ra, health và earning trong một màn hình.</p>
           </div>
           <div className="topActions">
-            <button className="btn" onClick={reconcileAll}><RefreshCw size={16} /> Reconcile</button>
-            <button className="btn danger" onClick={removeAllNodes}><Trash2 size={16} /> Clear nodes</button>
-            <button className="btn primary" onClick={() => document.getElementById('proxyImport')?.focus()}><Plus size={16} /> Add proxies</button>
+            <button className="btn" onClick={reconcileAll}><RefreshCw size={16} /> Kiểm tra lại</button>
+            <button className="btn danger" onClick={removeAllNodes}><Trash2 size={16} /> Xoá node</button>
+            <button className="btn primary" onClick={() => document.getElementById('proxyImport')?.focus()}><Plus size={16} /> Thêm proxy</button>
           </div>
         </header>
 
@@ -201,16 +272,16 @@ function App() {
           {error && <div className="notice">Backend chưa sẵn sàng hoặc đang chạy dry-run. Giao diện vẫn hiển thị dữ liệu mẫu để xem flow.</div>}
           {notice && <div className="notice okNotice">{notice}</div>}
           <div className="stats">
-            <Stat label="Nodes running" value={running} sub={`${pending} pending, ${errors} error cần xử lý`} />
-            <Stat label="Proxy alive" value={`${Math.round((alive / Math.max(visibleEarners.length, 1)) * 100)}%`} sub={`${alive} alive / ${visibleEarners.length} đã import`} />
-            <Stat label="Total balance" value={`$${total.toFixed(2)}`} sub="Sẵn sàng nối snapshot thực tế" />
-            <Stat label="IP leak alerts" value={errors} sub="Tự dừng earner khi IP lệch" />
+            <Stat label="Node đang chạy" value={running} sub={`${pending} đang chờ, ${errors} lỗi cần xử lý`} />
+            <Stat label="Proxy sống" value={`${Math.round((alive / Math.max(visibleEarners.length, 1)) * 100)}%`} sub={`${alive} sống / ${visibleEarners.length} đã import`} />
+            <Stat label="Tổng balance" value={`$${total.toFixed(2)}`} sub="Sẵn sàng nối snapshot thực tế" />
+            <Stat label="Cảnh báo leak IP" value={errors} sub="Tự dừng node khi IP lệch" />
           </div>
 
           <section className={`panel capacityPanel ${capacity?.level || 'idle'}`}>
             <div className="panelHead split">
               <div><h2>VPS Capacity</h2><span>Ước tính theo RAM/CPU/Disk hiện tại và giới hạn tài nguyên mỗi node.</span></div>
-              <Badge value={capacity?.level === 'danger' ? 'danger' : capacity?.level === 'warning' ? 'warning' : 'ok'} />
+              <Badge value={capacity?.level === 'danger' ? 'Nguy hiểm' : capacity?.level === 'warning' ? 'Cảnh báo' : 'Ổn'} />
             </div>
             <div className="capacityBody">
               <div className="capacityHero"><span>Có thể thêm</span><strong>{capacity?.additionalNodes ?? '-'}</strong><small>node nữa trước ngưỡng an toàn</small></div>
@@ -227,13 +298,13 @@ function App() {
           <section className="panel accountPanel">
             <div className="panelHead split">
               <div><h2>Pawns Account</h2><span>{account.hasPassword ? `Đang dùng ${account.email || 'account đã lưu'}` : 'Nhập account trước khi provision hoặc connect node.'}</span></div>
-              <Badge value={account.hasPassword ? 'ready' : 'missing'} />
+              <Badge value={account.hasPassword ? 'Sẵn sàng' : 'Thiếu cấu hình'} />
             </div>
             <div className="accountBody">
               <label>Email<input value={accountEmail} onChange={(event) => setAccountEmail(event.target.value)} placeholder="email đăng nhập Pawns" /></label>
               <label>Password<input value={accountPassword} onChange={(event) => setAccountPassword(event.target.value)} placeholder={account.hasPassword ? 'Để trống nếu không đổi mật khẩu' : 'mật khẩu Pawns'} type="password" /></label>
-              <button className="btn" disabled={accountBusy} onClick={saveAccount}><KeyRound size={16} /> Save</button>
-              <button className="btn primary" disabled={accountBusy || (!accountPassword && !account.hasPassword)} onClick={connectAll}><Play size={16} /> Connect nodes</button>
+              <button className="btn" disabled={accountBusy} onClick={saveAccount}><KeyRound size={16} /> Lưu</button>
+              <button className="btn primary" disabled={accountBusy || (!accountPassword && !account.hasPassword)} onClick={connectAll}><Play size={16} /> Kết nối node</button>
             </div>
           </section>
 
@@ -248,7 +319,7 @@ function App() {
                 </div>
                 <div className="importActions">
                   <span className="hint">Mỗi dòng dạng type://user:pass@host:port</span>
-                  <button className="btn primary" disabled={loading} onClick={importProxies}><Play size={16} /> Provision All</button>
+                  <button className="btn primary" disabled={loading} onClick={importProxies}><Play size={16} /> Tạo toàn bộ</button>
                 </div>
               </div>
             </section>
@@ -260,12 +331,12 @@ function App() {
               </div>
               <div className="tableWrap">
                 <table>
-                  <thead><tr><th>Unit</th><th>Proxy</th><th>Status</th><th>Pawns</th><th>Egress IP</th><th>Balance</th><th>Actions</th></tr></thead>
+                  <thead><tr><th>Node</th><th>Proxy</th><th>Container</th><th>Pawns</th><th>IP thoát</th><th>Balance</th><th>Thao tác</th></tr></thead>
                   <tbody>
                     {visibleEarners.length === 0 && (
                       <tr>
                         <td colSpan={7} className="emptyCell">
-                          Chưa có node thật. Dán proxy vào khung bên trái rồi bấm Provision All.
+                          Chưa có node thật. Dán proxy vào khung bên trái rồi bấm Tạo toàn bộ.
                         </td>
                       </tr>
                     )}
@@ -273,19 +344,24 @@ function App() {
                       <tr key={earner.id}>
                         <td><div className="unit"><strong>{earner.proxy?.label || earner.id.slice(0, 8)}</strong><span>{earner.earnappUuid}</span></div></td>
                         <td>{earner.proxy?.type} · {earner.proxy?.host}:{earner.proxy?.port}</td>
-                        <td><Badge value={earner.status} /></td>
-                        <td><Badge value={pawnsStatus(earner)} title={earner.errorMessage || undefined} /></td>
+                        <td><Badge value={displayStatus(earner.status)} /></td>
+                        <td>
+                          <div className="runtimeStatus">
+                            <Badge value={pawnsStatus(earner).label} title={earner.errorMessage || undefined} />
+                            <span>{pawnsStatus(earner).detail}</span>
+                          </div>
+                        </td>
                         <td>{earner.lastSeenIp || earner.proxy?.lastEgressIp || 'Chưa verify'}</td>
                         <td>$0.00</td>
                         <td>
                           <div className="actions">
-                            <button title="Start" onClick={() => runAction(earner, 'start')}><Play size={15} /></button>
-                            <button title="Stop" onClick={() => runAction(earner, 'stop')}><Square size={15} /></button>
-                            <button title="Restart" onClick={() => runAction(earner, 'restart')}><RotateCcw size={15} /></button>
-                            <button title="Reconcile" onClick={() => api.reconcile(earner.id).then(load)}><RefreshCw size={15} /></button>
-                            <button title="Logs" onClick={() => openLogs(earner)}><FileText size={15} /></button>
-                            {earner.claimUrl && <button title="Claim device" onClick={() => window.open(earner.claimUrl, '_blank')}><ExternalLink size={15} /></button>}
-                            <button title="Remove" onClick={() => api.remove(earner.id).then(load)}><Trash2 size={15} /></button>
+                            <button title="Chạy" onClick={() => runAction(earner, 'start')}><Play size={15} /></button>
+                            <button title="Dừng" onClick={() => runAction(earner, 'stop')}><Square size={15} /></button>
+                            <button title="Khởi động lại" onClick={() => runAction(earner, 'restart')}><RotateCcw size={15} /></button>
+                            <button title="Kiểm tra lại" onClick={() => api.reconcile(earner.id).then(load)}><RefreshCw size={15} /></button>
+                            <button title="Xem log" onClick={() => openLogs(earner)}><FileText size={15} /></button>
+                            {earner.claimUrl && <button title="Claim thiết bị" onClick={() => window.open(earner.claimUrl, '_blank')}><ExternalLink size={15} /></button>}
+                            <button title="Xoá" onClick={() => api.remove(earner.id).then(load)}><Trash2 size={15} /></button>
                           </div>
                         </td>
                       </tr>
@@ -317,8 +393,8 @@ function App() {
                 {visibleEvents.length === 0 && <p className="emptyText">Chưa có health event.</p>}
                 {visibleEvents.map((event) => (
                   <div className="event" key={event.id}>
-                    <Badge value={event.level} />
-                    <p><strong>{event.title}</strong><br />{event.message}<br /><span>{new Date(event.createdAt).toLocaleString()}</span></p>
+                    <Badge value={displayStatus(event.level)} />
+                    <p><strong>{translateEventTitle(event.title)}</strong><br />{translateEventMessage(event.message)}<br /><span>{new Date(event.createdAt).toLocaleString()}</span></p>
                   </div>
                 ))}
               </div>

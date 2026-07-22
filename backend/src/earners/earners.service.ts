@@ -90,7 +90,7 @@ export class EarnersService {
       await this.earners.update(earner.id, {
         status: EarnerStatus.Pending,
         isConnected: false,
-        errorMessage: 'Reconnect queued',
+        errorMessage: 'Đã đưa node vào hàng đợi kết nối lại',
       });
       await this.automationQueue.add('RECONNECT_EARNER', { earnerId: earner.id }, {
         attempts: 2,
@@ -122,16 +122,16 @@ export class EarnersService {
         const leakCheck = await this.docker.verifyNoLeak(earner.proxy, earner.sidecarContainerId);
         lastSeenIp = leakCheck.egressIp;
         const dnsOk = await this.docker.inspectDnsResolution(earner.sidecarContainerId);
-        if (!dnsOk) throw new Error('DNSCrypt verification failed');
+        if (!dnsOk) throw new Error('Kiểm tra DNSCrypt thất bại');
       } catch (error) {
         await this.docker.stop(earner.earnerContainerId).catch(() => undefined);
         await this.docker.stop(earner.sidecarContainerId).catch(() => undefined);
-        await this.recordEvent(HealthLevel.Error, 'Leak check failed', error instanceof Error ? error.message : 'Cannot inspect egress IP', earner);
+        await this.recordEvent(HealthLevel.Error, 'Kiểm tra IP thất bại', error instanceof Error ? error.message : 'Không xác minh được IP thoát', earner);
         await this.audit.record('earner.leak_stopped', { earnerId: earner.id, proxyId: earner.proxyId });
         const saved = await this.earners.save({
           ...earner,
           status: EarnerStatus.Error,
-          errorMessage: error instanceof Error ? error.message : 'Leak check failed',
+          errorMessage: error instanceof Error ? error.message : 'Kiểm tra IP thất bại',
           isConnected: false,
         });
         return sanitizeEarner(saved);
@@ -149,7 +149,7 @@ export class EarnersService {
       isConnected: runtime.connected,
       connectedAt: runtime.connected ? (earner.connectedAt ?? new Date()) : earner.connectedAt,
       errorMessage: status === EarnerStatus.Error
-        ? 'Container is not running'
+        ? 'Container không chạy đủ cặp sidecar + Pawns'
         : runtime.connected
           ? null
           : runtime.summary,
@@ -161,8 +161,8 @@ export class EarnersService {
 
     await this.recordEvent(
       runtime.connected ? HealthLevel.Info : HealthLevel.Warning,
-      'Reconcile completed',
-      `${earner.proxy?.label || earner.id}: ${runtime.summary}, egress ${lastSeenIp || 'unknown'}.`,
+      'Đã kiểm tra lại node',
+      `${earner.proxy?.label || earner.id}: ${runtime.summary}, IP thoát ${lastSeenIp || 'chưa rõ'}.`,
       saved,
     );
     await this.audit.record('earner.reconcile', { earnerId: earner.id, proxyId: earner.proxyId, metadata: { status, connected: runtime.connected, lastSeenIp } });

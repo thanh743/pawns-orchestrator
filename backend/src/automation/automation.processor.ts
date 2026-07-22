@@ -71,10 +71,10 @@ export class AutomationProcessor extends WorkerHost implements OnApplicationShut
       const leakCheck = await this.docker.verifyNoLeak(proxy, unit.sidecarContainerId);
       const dnsOk = await this.docker.inspectDnsResolution(unit.sidecarContainerId);
       if (!dnsOk) {
-        throw new Error('DNS resolution failed inside sidecar');
+        throw new Error('DNS trong sidecar không hoạt động');
       }
       let runtime = await this.docker.inspectProviderRuntime(unit.earnerContainerId);
-      for (let attempt = 0; attempt < 8 && runtime.summary === 'Waiting for Pawns connection'; attempt += 1) {
+      for (let attempt = 0; attempt < 8 && runtime.summary.includes('Đang chờ Pawns'); attempt += 1) {
         await new Promise((resolve) => setTimeout(resolve, 5_000));
         runtime = await this.docker.inspectProviderRuntime(unit.earnerContainerId);
       }
@@ -96,15 +96,15 @@ export class AutomationProcessor extends WorkerHost implements OnApplicationShut
       await this.proxies.update(proxy.id, { status: ProxyStatus.Alive, lastEgressIp: leakCheck.egressIp });
       await this.events.save({
         level: HealthLevel.Info,
-        title: 'Earner provisioned',
-        message: `${proxy.label} created, verified, DNS OK, ${runtime.summary.toLowerCase()}.`,
+        title: 'Đã tạo node',
+        message: `${proxy.label}: đã tạo container, kiểm tra IP/DNS OK, ${runtime.summary}.`,
         earnerId: earner.id,
         proxyId: proxy.id,
       });
       this.gateway.emitRefresh();
       return earner;
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Provision failed';
+      const message = error instanceof Error ? error.message : 'Tạo node thất bại';
       this.logger.error(message);
       if (unit) {
         await this.docker.remove(unit.earnerContainerId).catch(() => undefined);
@@ -114,7 +114,7 @@ export class AutomationProcessor extends WorkerHost implements OnApplicationShut
       await this.proxies.update(proxy.id, { status: ProxyStatus.Dead });
       await this.events.save({
         level: message.toLowerCase().includes('suspended') ? HealthLevel.Warning : HealthLevel.Error,
-        title: message.toLowerCase().includes('suspended') ? 'Pawns suspended' : 'Provision failed',
+        title: message.toLowerCase().includes('suspended') || message.toLowerCase().includes('bị pawns chặn') ? 'Pawns bị chặn' : 'Tạo node thất bại',
         message,
         earnerId: earner.id,
         proxyId: proxy.id,
@@ -134,7 +134,7 @@ export class AutomationProcessor extends WorkerHost implements OnApplicationShut
       await this.earners.update(earner.id, {
         status: EarnerStatus.Pending,
         isConnected: false,
-        errorMessage: 'Reconnect queued',
+        errorMessage: 'Đã đưa node vào hàng đợi kết nối lại',
       });
       await this.docker.remove(earner.earnerContainerId).catch(() => undefined);
       await this.docker.remove(earner.sidecarContainerId).catch(() => undefined);
@@ -149,10 +149,10 @@ export class AutomationProcessor extends WorkerHost implements OnApplicationShut
 
       const leakCheck = await this.docker.verifyNoLeak(proxy, unit.sidecarContainerId);
       const dnsOk = await this.docker.inspectDnsResolution(unit.sidecarContainerId);
-      if (!dnsOk) throw new Error('DNS resolution failed inside sidecar');
+      if (!dnsOk) throw new Error('DNS trong sidecar không hoạt động');
 
       let runtime = await this.docker.inspectProviderRuntime(unit.earnerContainerId);
-      for (let attempt = 0; attempt < 10 && runtime.summary === 'Waiting for Pawns connection'; attempt += 1) {
+      for (let attempt = 0; attempt < 10 && runtime.summary.includes('Đang chờ Pawns'); attempt += 1) {
         await new Promise((resolve) => setTimeout(resolve, 5_000));
         runtime = await this.docker.inspectProviderRuntime(unit.earnerContainerId);
       }
@@ -169,15 +169,15 @@ export class AutomationProcessor extends WorkerHost implements OnApplicationShut
       await this.proxies.update(proxy.id, { status: ProxyStatus.Alive, lastEgressIp: leakCheck.egressIp });
       await this.events.save({
         level: runtime.connected ? HealthLevel.Info : HealthLevel.Warning,
-        title: runtime.connected ? 'Pawns connected' : 'Pawns reconnect waiting',
-        message: `${proxy.label}: ${runtime.summary}, egress ${leakCheck.egressIp}.`,
+        title: runtime.connected ? 'Pawns đã kết nối' : 'Pawns đang chờ kết nối lại',
+        message: `${proxy.label}: ${runtime.summary}, IP thoát ${leakCheck.egressIp}.`,
         earnerId: earner.id,
         proxyId: proxy.id,
       });
       this.gateway.emitRefresh();
       return earner;
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Reconnect failed';
+      const message = error instanceof Error ? error.message : 'Kết nối lại thất bại';
       this.logger.error(message);
       if (unit) {
         await this.docker.remove(unit.earnerContainerId).catch(() => undefined);
@@ -190,7 +190,7 @@ export class AutomationProcessor extends WorkerHost implements OnApplicationShut
       });
       await this.events.save({
         level: HealthLevel.Error,
-        title: 'Reconnect failed',
+        title: 'Kết nối lại thất bại',
         message: `${proxy.label}: ${message}`,
         earnerId: earner.id,
         proxyId: proxy.id,

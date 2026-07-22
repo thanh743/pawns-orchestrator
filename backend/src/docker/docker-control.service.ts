@@ -210,12 +210,12 @@ export class DockerControlService {
     const pawnsError = notRunningMatch && lastNotRunning > lastRunning;
     const genericError = !pawnsError && /\b(error|failed|panic|fatal)\b/i.test(logs) && !/0 errors|no errors/i.test(logs);
     const connected = lastRunning > lastNotRunning && !authError && !suspended && !genericError;
-    let summary = 'Waiting for Pawns connection';
-    if (connected) summary = 'Pawns container running';
-    if (authError) summary = 'Pawns authentication failed';
-    if (pawnsError) summary = `Pawns ${notRunningMatch[1]}: ${notRunningMatch[2]}`;
-    if (genericError) summary = 'Pawns runtime reported an error';
-    if (suspended) summary = 'Pawns device/account appears suspended';
+    let summary = 'Đang chờ Pawns xác nhận node online';
+    if (connected) summary = 'Pawns đã nhận node online';
+    if (authError) summary = 'Sai email hoặc mật khẩu Pawns';
+    if (pawnsError) summary = this.describePawnsError(notRunningMatch[1], notRunningMatch[2]);
+    if (genericError) summary = 'Pawns CLI báo lỗi runtime, hãy mở log để xem chi tiết';
+    if (suspended) summary = 'Tài khoản, thiết bị hoặc IP bị Pawns chặn';
     return { connected, invalidUuid: authError, suspended, summary };
   }
 
@@ -495,6 +495,29 @@ export class DockerControlService {
   private pawnsDeviceName(label: string) {
     const prefix = this.config.get('PAWNS_DEVICE_PREFIX', 'pawns');
     return `${prefix}-${label}`.replace(/[^a-zA-Z0-9_.-]/g, '-').slice(0, 64);
+  }
+
+  private describePawnsError(code: string, detail: string) {
+    const normalized = `${code} ${detail}`.toLowerCase().replace(/[_-]+/g, ' ');
+    if (normalized.includes('non residential')) {
+      return 'IP không phải residential, Pawns không nhận proxy này';
+    }
+    if (normalized.includes('ip used') || normalized.includes('alive peer')) {
+      return 'IP/proxy này đã được dùng bởi node khác trên Pawns';
+    }
+    if (normalized.includes('cant open port') || normalized.includes('getting free port failed') || normalized.includes('free port')) {
+      return 'Pawns không mở được port nội bộ, hãy restart node hoặc đổi proxy';
+    }
+    if (normalized.includes('auth') || normalized.includes('password') || normalized.includes('credential')) {
+      return 'Sai email hoặc mật khẩu Pawns';
+    }
+    if (normalized.includes('suspend') || normalized.includes('banned') || normalized.includes('not allowed')) {
+      return 'Tài khoản, thiết bị hoặc IP bị Pawns chặn';
+    }
+    if (normalized.includes('network') || normalized.includes('connect') || normalized.includes('timeout')) {
+      return `Proxy không kết nối ổn định với Pawns: ${detail}`;
+    }
+    return `Pawns báo lỗi ${code}: ${detail}`;
   }
 
   private isContainerGoneOrAlreadyChanged(error: unknown) {
