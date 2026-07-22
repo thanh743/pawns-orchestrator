@@ -42,6 +42,20 @@ bash /tmp/install-pawns.sh
 DASHBOARD_PASSWORD='mat-khau-cua-ban' bash /tmp/install-pawns.sh
 ```
 
+Cách nhanh nhất, dùng file cài nhanh:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/thanh743/pawns-orchestrator/main/scripts/quick-install.sh -o /tmp/quick-install-pawns.sh
+DASHBOARD_PASSWORD='routerProxy' bash /tmp/quick-install-pawns.sh
+```
+
+Nếu muốn xoá sạch và cài lại từ đầu để test:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/thanh743/pawns-orchestrator/main/scripts/quick-reinstall.sh -o /tmp/reinstall-pawns.sh
+RESET_PAWNS=true DASHBOARD_PASSWORD='routerProxy' bash /tmp/reinstall-pawns.sh
+```
+
 Nếu dùng fork riêng, thêm:
 
 ```bash
