@@ -69,7 +69,7 @@ Script tự cài Docker, clone source, tạo `.env`, build sidecar, chạy Postg
 Mở:
 
 ```text
-http://IP_VPS:5173
+http://IP_VPS:5175
 ```
 
 Đăng nhập bằng user/password script in ra.
