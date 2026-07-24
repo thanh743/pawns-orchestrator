@@ -72,6 +72,13 @@ Mở:
 http://IP_VPS:5175
 ```
 
+Port mặc định khi cài chung nhiều bộ:
+
+- Dashboard: `5175`
+- Backend nội bộ host: `4102`
+- PostgreSQL host: `55434`
+- Redis host: `56381`
+
 Đăng nhập bằng user/password script in ra.
 
 Trong dashboard:
